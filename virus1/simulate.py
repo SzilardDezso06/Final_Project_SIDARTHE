@@ -56,15 +56,22 @@ params = {
 }
 
 # Defining R0 reproduction number
-'''
-r1 = epsilon + zeta + llambda
-r2 = eta + rho
-r3 = theta + mu + kappa
-r4 = nu + xi
-r5 = sigma + tau
 
-R0 = alpha/r1 + (beta*epsilon)/(r1*r2) + (gamma*zeta)/(r1*r3) + (delta*eta*epsilon)/(r1*r2*r4) + (delta*zeta*theta)/(r1*r3*r4)
-'''
+r1 = params["epsilon"] + params["zeta"] + params["llambda"]
+r2 = params["eta"] + params["rho"]
+r3 = params["theta"] + params["mu"] + params["kappa"]
+r4 = params["nu"] + params["xi"]
+r5 = params["sigma"] + params["tau"]
+
+R0 = (
+    params["alpha"] / r1
+    + (params["beta"] * params["epsilon"]) / (r1 * r2)
+    + (params["gamma"] * params["zeta"]) / (r1 * r3)
+    + (params["delta"] * params["eta"] * params["epsilon"]) / (r1 * r2 * r4)
+    + (params["delta"] * params["zeta"] * params["theta"]) / (r1 * r3 * r4)
+)
+
+print(f'Current reproduction number (static): {R0}')
 
 # Initial states of the population
 
