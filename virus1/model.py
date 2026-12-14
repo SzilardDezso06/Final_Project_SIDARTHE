@@ -33,32 +33,101 @@ Like previous metrics, they can be increased through improved medical treatments
 
 '''
 
-dS/dt = -S*(alpha*I + beta*D + gamma*A + delta*R)
+import numpy as np
 
-dI/dt = S*(alpha*I + beta*D + gamma*A + delta*R) - (epsilon + zeta + llambda)*I
+BASELINE_PARAMETERS = {
+    "alpha": 0.570,
+    "beta": 0.011,
+    "gamma": 0.456,
+    "delta": 0.011,
 
-dD/dt = epsilon*I - (eta + rho)*D
+    "epsilon": 0.171,
+    "theta": 0.371,
 
-dA/dt = zeta*I - (theta + mu + kappa)*A
+    "zeta": 0.125,
+    "eta": 0.125,
 
-dR/dt = eta*D + theta*A - (nu + xi)*R
+    "mu": 0.017,
+    "nu": 0.027,
 
-dT/dt = mu*A + nu*R - (sigma + tau)*T
+    "tau": 0.01,
 
-dH/dt = llambda*I + rho*D + kappa*A + xi*R + sigma*T
+    "llambda": 0.034,
+    "rho": 0.034,
+    "kappa": 0.017,
+    "xi": 0.017,
+    "sigma": 0.017,
+}
 
-dE/dt = tau*T
-
-
-# Defining R0 reproduction number
-
-r1 = epsilon + zeta + llambda
-r2 = eta + rho
-r3 = theta + mu + kappa
-r4 = nu + xi
-r5 = sigma + tau
-
-R0 = alpha/r1 + (beta*epsilon)/(r1*r2) + (gamma*zeta)/(r1*r3) + (delta*eta*epsilon)/(r1*r2*r4) + (delta*zeta*theta)/(r1*r3*r4)
+STATE_LABELS = ["S (Susceptible)", "I (Infected)", "D (Diagnosed)", "A (Ailing)", "R (Recognized)", "T (Threatened)", "H (Healed)", "E (Extinct)"]
 
 
-# y = [S, I, D, A, R, T, H, E]
+# Define the derivatives 
+def derivatives(y, p):
+
+    S, I, D, A, R, T, H, E = y
+
+    # Infection flux
+    new_infections = S * (p["alpha"]*I + p["beta"]*D + p["gamma"]*A + p["delta"]*R)
+
+    dS = -new_infections
+
+    dI = new_infections - (p["epsilon"] + p["zeta"] + p["llambda"]) * I
+
+    dD = p["epsilon"]*I - (p["eta"] + p["rho"]) * D
+
+    dA = p["zeta"]*I - (p["theta"] + p["mu"] + p["kappa"]) * A
+
+    dR = p["eta"]*D + p["theta"]*A - (p["nu"] + p["xi"]) * R
+
+    dT = p["mu"]*A + p["nu"]*R - (p["sigma"] + p["tau"]) * T
+
+    dH = p["llambda"]*I + p["rho"]*D + p["kappa"]*A + p["xi"]*R + p["sigma"]*T
+
+    dE = p["tau"]*T
+
+    
+    return np.array([dS, dI, dD, dA, dR, dT, dH, dE])
+
+
+
+# Calculate the rate of reproduction
+def compute_r0(p):
+    r1 = p["epsilon"] + p["zeta"] + p["llambda"]
+    r2 = p["eta"] + p["rho"]
+    r3 = p["theta"] + p["mu"] + p["kappa"]
+    r4 = p["nu"] + p["xi"]
+    r5 = p["sigma"] + p["tau"]
+
+    R0 = (
+    p["alpha"] / r1
+    + (p["beta"] * p["epsilon"]) / (r1 * r2)
+    + (p["gamma"] * p["zeta"]) / (r1 * r3)
+    + (p["delta"] * p["eta"] * p["epsilon"]) / (r1 * r2 * r4)
+    + (p["delta"] * p["zeta"] * p["theta"]) / (r1 * r3 * r4)
+    )
+
+    return R0
+
+
+def build_infected_matrices(p):
+    r1 = p["epsilon"] + p["zeta"] + p["llambda"]
+    r2 = p["eta"] + p["rho"]
+    r3 = p["theta"] + p["mu"] + p["kappa"]
+    r4 = p["nu"] + p["xi"]
+    r5 = p["sigma"] + p["tau"]
+
+    b = np.array([1.0, 0.0, 0.0, 0.0, 0.0])
+    c = np.array([p["alpha"], p["beta"], p["gamma"], p["delta"], 0])
+
+    B = np.outer(b, c)
+
+    F = np.array([
+        [-r1, 0.0, 0.0, 0.0, 0.0],
+        [p["epsilon"], -r2, 0.0, 0.0, 0.0],
+        [p["zeta"], 0.0, -r3, 0.0, 0.0],
+        [0.0, p["eta"], p["theta"], -r4, 0.0],
+        [0.0, 0.0, p["mu"], p["nu"], -r5],
+    ])
+
+    return F, B
