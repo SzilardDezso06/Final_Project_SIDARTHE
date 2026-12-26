@@ -1,5 +1,6 @@
 import numpy as np
 import matplotlib.pyplot as plt
+import copy
 from model import (
     BASELINE_PARAMETERS,
     STATE_LABELS,
@@ -7,6 +8,10 @@ from model import (
     compute_r0,
     build_infected_matrices,
 )
+from interventions import (
+    apply_overrides,
+)
+
 # Initial states of the population
 
 S = 0.999   # mostly healthy and susceptible population
@@ -21,7 +26,7 @@ E = 0.0
 y0 = np.array([S, I, D, A, R, T, H, E])
 
 
-def rk4_integrate(f, y0, t_span, dt, params):
+def rk4_integrate_piecewise(f, y0, t_span, dt, schedule):
     # Setup time grid and step size
     t_start, t_end = t_span
 
@@ -38,15 +43,25 @@ def rk4_integrate(f, y0, t_span, dt, params):
     y[0] = y0    # store initial condition
 
 
+    # Schedule: list of (start_day, params_dict) sorted by start_day
+    phase_idx = 0
+    current_params = schedule[0][1]
+
+
     # RK4 solver
     for i in range(num_steps):
-        k1 = derivatives(y[i], params)
+        # Advance to the next parameter phase if we reached its start day
+        while (phase_idx + 1 < len(schedule)) and (t[i] >= schedule[phase_idx + 1][0]):
+            phase_idx += 1
+            current_params = schedule[phase_idx][1]
+
+        k1 = f(y[i], current_params)
     
-        k2 = derivatives(y[i] + 0.5*dt*k1, params)
+        k2 = f(y[i] + 0.5*dt*k1, current_params)
     
-        k3 = derivatives(y[i] + 0.5*dt*k2, params)
+        k3 = f(y[i] + 0.5*dt*k2, current_params)
     
-        k4 = derivatives(y[i] + dt*k3, params)
+        k4 = f(y[i] + dt*k3, current_params)
     
         y[i + 1] = y[i] + (dt / 6.0) * (k1 + 2*k2 + 2*k3 + k4)
 
@@ -55,6 +70,8 @@ def rk4_integrate(f, y0, t_span, dt, params):
 
 
 def run_validation_checks(y0, params):
+    base_schedule = [(0.0, params)]
+
     r0_analytical = compute_r0(params)
     print(f"Analytical R0 (Eq. 18):          {r0_analytical:.12f}")
 
@@ -64,14 +81,14 @@ def run_validation_checks(y0, params):
     assert np.isclose(deriv_sum, 0.0, atol=1e-15), f"Derivatives sum to {deriv_sum}"
 
     # Check 1: Mass conservation over [0, 350] days (dt = 0.01)
-    t, y = rk4_integrate(derivatives, y0, (0.0, 350.0), 0.01, params)
+    t, y = rk4_integrate_piecewise(derivatives, y0, (0.0, 350.0), 0.01, base_schedule)
     max_drift = np.max(np.abs(y.sum(axis=1) - 1.0))
     print(f"Max conservation drift:          {max_drift:.3e}")
 
     # Check 2: RK4 step-halving convergence (expected ratio ~ 2^4 = 16)
-    _, y_01 = rk4_integrate(derivatives, y0, (0.0, 350.0), 0.1, params)
-    _, y_005 = rk4_integrate(derivatives, y0, (0.0, 350.0), 0.05, params)
-    _, y_0025 = rk4_integrate(derivatives, y0, (0.0, 350.0), 0.025, params)
+    _, y_01 = rk4_integrate_piecewise(derivatives, y0, (0.0, 350.0), 0.1, base_schedule)
+    _, y_005 = rk4_integrate_piecewise(derivatives, y0, (0.0, 350.0), 0.05, base_schedule)
+    _, y_0025 = rk4_integrate_piecewise(derivatives, y0, (0.0, 350.0), 0.025, base_schedule)
 
     err_12 = np.max(np.abs(y_01[-1] - y_005[-1]))
     err_23 = np.max(np.abs(y_005[-1] - y_0025[-1]))
@@ -101,20 +118,21 @@ def run_validation_checks(y0, params):
     return t, y
 
 
-t, y = run_validation_checks(y0, BASELINE_PARAMETERS)
 
 
+if __name__ == "__main__":
+    t, y = run_validation_checks(y0, BASELINE_PARAMETERS)
 
-plt.figure(figsize=(10, 6))
-for idx, label in enumerate(STATE_LABELS ):
-    plt.plot(t, y[:, idx], label=label, linewidth=2)
+    plt.figure(figsize=(10, 6))
+    for idx, label in enumerate(STATE_LABELS):
+        plt.plot(t, y[:, idx], label=label, linewidth=2)
 
-plt.title("SIDARTHE Model Simulation (RK4)", fontsize=14)
-plt.xlabel("Time (days)", fontsize=12)
-plt.ylabel("Population Fraction", fontsize=12)
-plt.xlim(0.0, 350.0)
-plt.ylim(0, 1.0)
-plt.grid(True, linestyle="--", alpha=0.5)
-plt.legend(loc="upper right", frameon=True)
-plt.tight_layout()
-plt.show()
+    plt.title("SIDARTHE Model Simulation (RK4)", fontsize=14)
+    plt.xlabel("Time (days)", fontsize=12)
+    plt.ylabel("Population Fraction", fontsize=12)
+    plt.xlim(0.0, 350.0)
+    plt.ylim(0, 1.0)
+    plt.grid(True, linestyle="--", alpha=0.5)
+    plt.legend(loc="upper right", frameon=True)
+    plt.tight_layout()
+    plt.show()

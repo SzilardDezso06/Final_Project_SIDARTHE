@@ -22,7 +22,7 @@ E = 0.0
 y0 = np.array([S, I, D, A, R, T, H, E])
 
 
-def rk4_integrate(f, y0, t_span, dt, params):
+def rk4_integrate(derivatives, y0, t_span, dt, params):
     # Setup time grid and step size
     t_start, t_end = t_span
 
@@ -56,8 +56,9 @@ def rk4_integrate(f, y0, t_span, dt, params):
 def apply_overrides(base_params, overrides):
     updated = copy.deepcopy(base_params)
     for key, value in overrides.items():
-        if key in updated:
-            updated[key] = value
+        if key not in updated:
+            raise KeyError(f"Unknown parameter '{key}'. Valid keys: {list(updated.keys())}")
+        updated[key] = value
     return updated
 
 
@@ -67,7 +68,12 @@ def build_scenarios(base_params):
         "baseline": copy.deepcopy(base_params),
         "social_distancing_day4": apply_overrides(
             base_params,
-            {"alpha": 0.422, "beta": 0.0057, "gamma": 0.285, "delta": 0.0057},
+            {
+                "alpha": 0.422, 
+                "beta": 0.0057, 
+                "gamma": 0.285, 
+                "delta": 0.0057
+             },
         ),
         "lockdown_day28": apply_overrides(
             base_params,
@@ -80,7 +86,7 @@ def build_scenarios(base_params):
                 "eta": 0.034,
                 "mu": 0.008,
                 "nu": 0.015,
-                "lambda": 0.08,
+                "llambda": 0.08,
                 "rho": 0.017,
                 "kappa": 0.017,
                 "xi": 0.017,
@@ -108,6 +114,7 @@ def build_scenarios(base_params):
             {"epsilon": 0.400},
         ),
     }
+
 def summarize_results(results):
     print(f"{'Scenario':26s} {'Peak(I+D+A+R)':14s} {'Day':6s} {'Final H':9s} {'Final E':9s}")
     print("-" * 72)
