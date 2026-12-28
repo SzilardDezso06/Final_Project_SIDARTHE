@@ -7,6 +7,7 @@ from model import (
     derivatives,
     compute_r0,
     build_infected_matrices,
+    apply_overrides,
 )
 from simulate import (
     rk4_integrate_piecewise,
@@ -26,13 +27,6 @@ E = 0.0
 
 y0 = np.array([S, I, D, A, R, T, H, E])
 
-def apply_overrides(base_params, overrides):
-    updated = copy.deepcopy(base_params)
-    for key, value in overrides.items():
-        if key not in updated:
-            raise KeyError(f"Unknown parameter '{key}'. Valid keys: {list(updated.keys())}")
-        updated[key] = value
-    return updated
 
 
 def build_scenarios(base_params):

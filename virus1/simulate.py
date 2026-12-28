@@ -8,9 +8,7 @@ from model import (
     compute_r0,
     build_infected_matrices,
 )
-from interventions import (
-    apply_overrides,
-)
+
 
 # Initial states of the population
 
@@ -38,7 +36,7 @@ def rk4_integrate_piecewise(f, y0, t_span, dt, schedule):
     # Create arrays to store the history
     t = np.linspace(t_start, t_end, num_steps + 1)
 
-    y = np.zeros((num_steps + 1, 8))
+    y = np.zeros((num_steps + 1, len(y0)))
 
     y[0] = y0    # store initial condition
 

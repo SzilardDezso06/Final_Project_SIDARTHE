@@ -352,6 +352,7 @@ def plot_all_compartments_sensitivity(param_name, multipliers, y0, base_params, 
     )
     fig.tight_layout(rect=[0, 0.02, 1, 0.97])
     plt.show()
+
 def plot_paper_fig4_fig5_sensitivity(
     param_name,
     multipliers,
@@ -449,7 +450,7 @@ if __name__ == "__main__":
 
     multipliers = [0.75, 0.5, 0.25, 0.15, 0.1]
     plot_all_compartments_sensitivity("alpha", multipliers, y0, BASELINE_PARAMETERS)
-    plot_all_compartments_sensitivity("beta", multipliers, y0, BASELINE_PARAMETERS)
+    plot_all_compartments_sensitivity("gamma", multipliers, y0, BASELINE_PARAMETERS)
     up_multipliers = [1.0, 1.25, 1.5, 2.0, 3.0]
     plot_paper_fig4_fig5_sensitivity("alpha", up_multipliers, y0, scenarios, branch_day=50.0)
-    plot_paper_fig4_fig5_sensitivity("beta", up_multipliers, y0, scenarios, branch_day=50.0)
+    plot_paper_fig4_fig5_sensitivity("gamma", up_multipliers, y0, scenarios, branch_day=50.0)

@@ -34,6 +34,7 @@ Like previous metrics, they can be increased through improved medical treatments
 '''
 
 import numpy as np
+import copy
 
 BASELINE_PARAMETERS = {
     "alpha": 0.570,
@@ -60,6 +61,19 @@ BASELINE_PARAMETERS = {
 }
 
 STATE_LABELS = ["S (Susceptible)", "I (Infected)", "D (Diagnosed)", "A (Ailing)", "R (Recognized)", "T (Threatened)", "H (Healed)", "E (Extinct)"]
+
+# Initial states of the population
+
+S = 0.999   # mostly healthy and susceptible population
+I = 0.001   # small infected population
+D = 0.0
+A = 0.0
+R = 0.0
+T = 0.0
+H = 0.0
+E = 0.0
+
+DEFAULT_Y0 = np.array([S, I, D, A, R, T, H, E])
 
 
 # Define the derivatives 
@@ -91,6 +105,15 @@ def derivatives(y, p):
 
 
 
+def apply_overrides(base_params, overrides):
+    updated = copy.deepcopy(base_params)
+    for key, value in overrides.items():
+        if key not in updated:
+            raise KeyError(f"Unknown parameter '{key}'. Valid keys: {list(updated.keys())}")
+        updated[key] = value
+    return updated
+
+
 # Calculate the rate of reproduction
 def compute_r0(p):
     r1 = p["epsilon"] + p["zeta"] + p["llambda"]
@@ -118,7 +141,7 @@ def build_infected_matrices(p):
     r5 = p["sigma"] + p["tau"]
 
     b = np.array([1.0, 0.0, 0.0, 0.0, 0.0])
-    c = np.array([p["alpha"], p["beta"], p["gamma"], p["delta"], 0])
+    c = np.array([p["alpha"], p["beta"], p["gamma"], p["delta"], 0.0])
 
     B = np.outer(b, c)
 
