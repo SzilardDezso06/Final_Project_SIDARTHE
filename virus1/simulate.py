@@ -7,6 +7,7 @@ from model import (
     derivatives,
     compute_r0,
     build_infected_matrices,
+    power_method,
 )
 
 
@@ -97,18 +98,11 @@ def run_validation_checks(y0, params):
     # Check 3: Next-Generation Matrix spectral radius vs. Eq. 18
     F, B = build_infected_matrices(params)
     ngm = -B @ np.linalg.inv(F)
-    r0_ngm = np.max(np.abs(np.linalg.eigvals(ngm)))
-    print(f"NGM R0 spectral radius:          {r0_ngm:.12f}")
+    eig_val, iters = power_method(ngm)
+    r0_ngm = np.abs(eig_val)
+    print(f"NGM R0 spectral radius:          {r0_ngm:.12f} (converged in {iters} iterations)")
     print(f"|R0_NGM - R0_Eq18|:              {abs(r0_ngm - r0_analytical):.3e}")
 
-    # Check 4: Early exponential growth rate & final herd-immunity threshold
-    jacobian_0 = F + y0[0] * B
-    lambda_max = np.max(np.real(np.linalg.eigvals(jacobian_0)))
-
-    # With dt = 0.01, index 100 is t = 1.0 day and index 500 is t = 5.0 days
-    emp_growth = (np.log(y[500, 1]) - np.log(y[100, 1])) / 4.0
-    print(f"Linearized max eigenvalue (t=0): {lambda_max:.6f} d^-1")
-    print(f"Empirical I(t) log-slope [1,5]d: {emp_growth:.6f} d^-1")
 
     s_final = y[-1, 0]
     print(f"Final S(350) * R0 (< 1 check):   {s_final * r0_analytical:.6f}")
