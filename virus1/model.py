@@ -154,3 +154,27 @@ def build_infected_matrices(p):
     ])
 
     return F, B
+
+def power_method(A, tol=1e-12, max_iter=10000):
+    n = A.shape[0]
+    x = np.ones(n) / np.sqrt(n)  # initial normalized guess
+    eigenvalue = 0.0
+
+    # iteration
+    for k in range(max_iter):
+        Ax = A @ x
+        new_eigenvalue = float(x.T @ Ax)
+
+        norm = np.linalg.norm(Ax)
+        if norm == 0:
+            return 0.0
+
+        x = Ax / norm
+
+        if abs(new_eigenvalue - eigenvalue) < tol:
+            return new_eigenvalue, k
+
+        eigenvalue = new_eigenvalue
+            
+      
+    raise RuntimeError(f"Power iteration did not converge within {max_iter} iterations.")
