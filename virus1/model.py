@@ -167,7 +167,7 @@ def power_method(A, tol=1e-12, max_iter=10000):
 
         norm = np.linalg.norm(Ax)
         if norm == 0:
-            return 0.0
+            return 0.0, k
 
         x = Ax / norm
 
